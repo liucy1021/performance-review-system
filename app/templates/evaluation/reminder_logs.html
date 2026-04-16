@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}催办记录 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-clock-history"></i> 催办记录</h4>
+        <p class="text-muted">周期: {{ cycle.name }}</p>
+        <hr>
+    </div>
+</div>
+
+<div class="mb-3">
+    <a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left"></i> 返回周期详情
+    </a>
+</div>
+
+{% if logs %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>发送时间</th>
+                <th>触发方式</th>
+                <th>操作人</th>
+                <th>催办类型</th>
+                <th>催办对象</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.sent_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td>
+                    {% if log.trigger_type == 'auto' %}
+                    <span class="badge bg-info">自动</span>
+                    {% else %}
+                    <span class="badge bg-primary">手动</span>
+                    {% endif %}
+                </td>
+                <td>{{ log.operator.name if log.operator else '系统' }}</td>
+                <td>{{ log.reminder_type or '-' }}</td>
+                <td>
+                    {% set targets = log.get_target_users() %}
+                    {% if targets %}
+                    <span class="badge bg-secondary">{{ targets|length }}人</span>
+                    <button type="button" class="btn btn-sm btn-link" data-bs-toggle="collapse" data-bs-target="#targets_{{ log.id }}">
+                        查看名单
+                    </button>
+                    <div class="collapse" id="targets_{{ log.id }}">
+                        <ul class="list-unstyled small mt-2">
+                            {% for user in targets %}
+                            <li>{{ user.name }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-bell-slash" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无催办记录</p>
+</div>
+{% endif %}
+{% endblock %}

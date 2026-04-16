@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}创建考评周期 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-calendar-plus"></i> 创建考评周期</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">周期名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" required
+                               placeholder="如：2024年上半年绩效考评">
+                    </div>
+
+                    {% if templates %}
+                    <div class="mb-3">
+                        <label class="form-label">使用维度模板</label>
+                        <select class="form-select" name="template_id">
+                            <option value="">-- 不使用模板，手动配置 --</option>
+                            {% for template in templates %}
+                            <option value="{{ template.id }}" {{ 'selected' if template.is_default else '' }}>
+                                {{ template.name }}
+                                {% if template.is_default %}(默认){% endif %}
+                                - {{ template.get_dimensions()|length }}个维度
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            选择模板后，创建周期时会自动应用模板中的评分维度配置。
+                            <a href="{{ url_for('evaluation.templates') }}">管理维度模板</a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">开始日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">结束日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="require_relation_review" id="requireReview">
+                            <label class="form-check-label" for="requireReview">
+                                启动时重新确认评价关系
+                            </label>
+                            <div class="form-text">勾选后，启动考评时会要求员工重新确认/修改评价关系</div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="mb-3">权重配置</h6>
+
+                    <div class="card mb-3">
+                        <div class="card-header">普通员工（无下属评价）</div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">功底测</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_skill_test" value="30" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">上级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_superior" value="50" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">同级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_peer" value="20" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">管理者（有下属评价）</div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label class="form-label">功底测</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_skill_test" value="30" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">上级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_superior" value="50" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">同级/同级主管</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_peer" value="5" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">下级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_subordinate" value="15" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.cycles') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> 创建并配置维度
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

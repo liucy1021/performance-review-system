@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}部门审核人配置 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-diagram-3"></i> 部门审核人配置</h4>
+        <p class="text-muted">配置各部门的审核负责人，审核人只能看到并审核其负责部门员工的提交。</p>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 添加配置 -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-plus-circle"></i> 添加部门审核人
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('hr.add_dept_manager') }}">
+                    <div class="mb-3">
+                        <label class="form-label">选择审核人 <span class="text-danger">*</span></label>
+                        <select name="manager_id" class="form-select" required>
+                            <option value="">-- 请选择 --</option>
+                            {% for m in managers %}
+                            <option value="{{ m.id }}">{{ m.name }} ({{ m.ldap_account }}) - {{ m.dept_level2 or '无部门' }}{% if m.role != 'employee' %} [{{ m.role }}]{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">选择员工后会自动升级为审核角色</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">部门层级 <span class="text-danger">*</span></label>
+                        <select name="dept_level" class="form-select" id="deptLevel" required onchange="updateDeptOptions()">
+                            <option value="">-- 请选择 --</option>
+                            <option value="2">二级部门</option>
+                            <option value="3">三级部门</option>
+                            <option value="4">四级部门</option>
+                            <option value="5">五级部门</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">部门名称 <span class="text-danger">*</span></label>
+                        <select name="dept_name" class="form-select" id="deptName" required>
+                            <option value="">-- 请先选择部门层级 --</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-plus"></i> 添加配置
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 说明卡片 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 说明
+            </div>
+            <div class="card-body">
+                <ul class="mb-0 small">
+                    <li>一个审核人可以负责多个部门</li>
+                    <li>一个部门可以有多个审核人</li>
+                    <li>审核人只能看到其负责部门的待审核提交</li>
+                    <li>HR和管理员可以看到所有部门的提交</li>
+                    <li>选择更细粒度的部门层级可以实现更精确的权限控制</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 现有配置列表 -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-list-check"></i> 现有配置 ({{ assignments|length }})
+            </div>
+            <div class="card-body">
+                {% if assignments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>审核人</th>
+                                <th>LDAP</th>
+                                <th>部门层级</th>
+                                <th>部门名称</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in assignments %}
+                            <tr>
+                                <td>
+                                    <strong>{{ a.manager.name }}</strong>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ a.manager.ldap_account }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ a.get_level_display() }}</span>
+                                </td>
+                                <td>{{ a.dept_name }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('hr.delete_dept_manager', assignment_id=a.id) }}"
+                                          style="display: inline;" onsubmit="return confirm('确定要移除该配置吗？');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0 py-4">
+                    <i class="bi bi-inbox"></i> 暂无配置，请在左侧添加
+                </p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 按审核人分组显示 -->
+        {% set managers_with_depts = {} %}
+        {% for a in assignments %}
+            {% if a.manager.id not in managers_with_depts %}
+                {% set _ = managers_with_depts.update({a.manager.id: {'name': a.manager.name, 'depts': []}}) %}
+            {% endif %}
+            {% set _ = managers_with_depts[a.manager.id]['depts'].append(a.dept_name) %}
+        {% endfor %}
+
+        {% if managers_with_depts %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-people"></i> 按审核人汇总
+            </div>
+            <div class="card-body">
+                {% for manager_id, info in managers_with_depts.items() %}
+                <div class="mb-2">
+                    <strong>{{ info.name }}</strong>:
+                    {% for dept in info.depts %}
+                    <span class="badge bg-secondary">{{ dept }}</span>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const depts = {{ depts | tojson | safe }};
+
+function updateDeptOptions() {
+    const level = document.getElementById('deptLevel').value;
+    const deptSelect = document.getElementById('deptName');
+
+    deptSelect.innerHTML = '<option value="">-- 请选择部门 --</option>';
+
+    if (level && depts[level]) {
+        depts[level].forEach(dept => {
+            const option = document.createElement('option');
+            option.value = dept;
+            option.textContent = dept;
+            deptSelect.appendChild(option);
+        });
+    }
+}
+</script>
+{% endblock %}

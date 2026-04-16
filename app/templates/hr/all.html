@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}全部提交 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-list-ul"></i> 全部提交记录</h4>
+        <hr>
+    </div>
+</div>
+
+<!-- 筛选 -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <form method="GET" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">全部状态</option>
+                    <option value="draft" {% if current_status == 'draft' %}selected{% endif %}>待修改</option>
+                    <option value="pending_manager" {% if current_status == 'pending_manager' %}selected{% endif %}>待上级审核</option>
+                    <option value="pending_hr" {% if current_status == 'pending_hr' %}selected{% endif %}>待HR审核</option>
+                    <option value="approved" {% if current_status == 'approved' %}selected{% endif %}>已完成</option>
+                    <option value="rejected_by_manager" {% if current_status == 'rejected_by_manager' %}selected{% endif %}>上级驳回</option>
+                    <option value="rejected_by_hr" {% if current_status == 'rejected_by_hr' %}selected{% endif %}>HR驳回</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <select name="dept" class="form-select form-select-sm">
+                    <option value="">全部部门</option>
+                    {% for d in depts %}
+                    <option value="{{ d }}" {% if current_dept == d %}selected{% endif %}>{{ d }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-primary">筛选</button>
+                <a href="{{ url_for('hr.all_submissions') }}" class="btn btn-sm btn-outline-secondary">重置</a>
+            </div>
+            <div class="col-auto ms-auto">
+                <span class="text-muted">共 {{ submissions|length }} 条</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>员工</th>
+                    <th>部门</th>
+                    <th>需打分同级</th>
+                    <th>需打分同级主管</th>
+                    <th>需打分下属</th>
+                    <th>需打分上级</th>
+                    <th>状态</th>
+                    <th>提交时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr>
+                    <td>
+                        <strong>{{ sub.user.name }}</strong>
+                        <br><small class="text-muted">{{ sub.user.ldap_account }}</small>
+                    </td>
+                    <td><small>{{ sub.user.dept_level2 }}</small></td>
+                    <td><span class="badge bg-primary">{{ sub.get_peer_reviewers()|length }}</span></td>
+                    <td><span class="badge bg-info">{{ sub.get_peer_manager_reviewers()|length }}</span></td>
+                    <td><span class="badge bg-success">{{ sub.get_subordinate_reviewers()|length }}</span></td>
+                    <td><span class="badge bg-warning text-dark">{{ sub.get_superior_reviewers()|length }}</span></td>
+                    <td>
+                        {% if sub.status == 'draft' %}
+                        <span class="badge bg-secondary">待修改</span>
+                        {% elif sub.status == 'pending_manager' %}
+                        <span class="badge bg-warning text-dark">待上级审核</span>
+                        {% elif sub.status == 'pending_hr' %}
+                        <span class="badge bg-info">待HR审核</span>
+                        {% elif sub.status == 'approved' %}
+                        <span class="badge bg-success">已完成</span>
+                        {% else %}
+                        <span class="badge bg-danger">已驳回</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <small>{{ sub.submitted_at.strftime('%m-%d %H:%M') if sub.submitted_at else '-' }}</small>
+                    </td>
+                    <td>
+                        {% if sub.status == 'pending_hr' %}
+                        <a href="{{ url_for('hr.review', submission_id=sub.id) }}" class="btn btn-sm btn-primary">审核</a>
+                        {% else %}
+                        <a href="{{ url_for('hr.view', submission_id=sub.id) }}" class="btn btn-sm btn-outline-secondary">查看</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">暂无数据</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

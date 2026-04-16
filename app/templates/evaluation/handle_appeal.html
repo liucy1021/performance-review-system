@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}处理申诉 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <h4><i class="bi bi-envelope-paper"></i> 处理申诉</h4>
+        <hr>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <strong>申诉信息</strong>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">申诉人</dt>
+                    <dd class="col-sm-9">{{ appeal.user.name }} ({{ appeal.user.ldap_account }})</dd>
+
+                    <dt class="col-sm-3">部门</dt>
+                    <dd class="col-sm-9">{{ appeal.user.get_full_dept() }}</dd>
+
+                    <dt class="col-sm-3">考评周期</dt>
+                    <dd class="col-sm-9">{{ appeal.cycle.name }}</dd>
+
+                    <dt class="col-sm-3">提交时间</dt>
+                    <dd class="col-sm-9">{{ appeal.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+
+                    <dt class="col-sm-3">当前状态</dt>
+                    <dd class="col-sm-9">
+                        {% if appeal.status == 'pending' %}
+                        <span class="badge bg-secondary">{{ appeal.get_status_display() }}</span>
+                        {% elif appeal.status == 'processing' %}
+                        <span class="badge bg-primary">{{ appeal.get_status_display() }}</span>
+                        {% elif appeal.status == 'resolved' %}
+                        <span class="badge bg-success">{{ appeal.get_status_display() }}</span>
+                        {% else %}
+                        <span class="badge bg-danger">{{ appeal.get_status_display() }}</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-sm-3">申诉内容</dt>
+                    <dd class="col-sm-9">
+                        <div class="bg-light p-3 rounded">
+                            {{ appeal.content }}
+                        </div>
+                    </dd>
+
+                    {% if appeal.hr_note %}
+                    <dt class="col-sm-3">HR备注</dt>
+                    <dd class="col-sm-9">
+                        <div class="bg-light p-3 rounded">
+                            {{ appeal.hr_note }}
+                        </div>
+                    </dd>
+                    {% endif %}
+
+                    {% if appeal.handler %}
+                    <dt class="col-sm-3">处理人</dt>
+                    <dd class="col-sm-9">{{ appeal.handler.name }}</dd>
+
+                    <dt class="col-sm-3">处理时间</dt>
+                    <dd class="col-sm-9">{{ appeal.handled_at.strftime('%Y-%m-%d %H:%M') if appeal.handled_at else '-' }}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+
+        {% if appeal.status in ['pending', 'processing'] %}
+        <form method="POST">
+            <div class="mb-3">
+                <label for="hr_note" class="form-label">处理备注</label>
+                <textarea name="hr_note" id="hr_note" class="form-control" rows="4"
+                          placeholder="填写处理说明...">{{ appeal.hr_note or '' }}</textarea>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('evaluation.appeals_list') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回列表
+                </a>
+                <div>
+                    {% if appeal.status == 'pending' %}
+                    <button type="submit" name="action" value="process" class="btn btn-primary">
+                        <i class="bi bi-hourglass"></i> 标记为处理中
+                    </button>
+                    {% endif %}
+                    <button type="submit" name="action" value="resolve" class="btn btn-success">
+                        <i class="bi bi-check-circle"></i> 已解决
+                    </button>
+                    <button type="submit" name="action" value="reject" class="btn btn-danger">
+                        <i class="bi bi-x-circle"></i> 不予受理
+                    </button>
+                </div>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-center">
+            <a href="{{ url_for('evaluation.appeals_list') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}查看详情 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-eye"></i> 查看评价关系详情</h4>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-person"></i> 员工信息
+            </div>
+            <div class="card-body">
+                <table class="table table-sm mb-0">
+                    <tr><th width="80">姓名</th><td>{{ submission.user.name }}</td></tr>
+                    <tr><th>LDAP</th><td>{{ submission.user.ldap_account }}</td></tr>
+                    <tr><th>二级部门</th><td>{{ submission.user.dept_level2 or '-' }}</td></tr>
+                    <tr><th>三级部门</th><td>{{ submission.user.dept_level3 or '-' }}</td></tr>
+                    <tr><th>四级部门</th><td>{{ submission.user.dept_level4 or '-' }}</td></tr>
+                    <tr><th>五级部门</th><td>{{ submission.user.dept_level5 or '-' }}</td></tr>
+                    <tr>
+                        <th>状态</th>
+                        <td>
+                            {% if submission.status == 'approved' %}
+                            <span class="badge bg-success">{{ submission.get_status_display() }}</span>
+                            {% elif submission.status == 'draft' %}
+                            <span class="badge bg-secondary">{{ submission.get_status_display() }}</span>
+                            {% elif 'pending' in submission.status %}
+                            <span class="badge bg-warning text-dark">{{ submission.get_status_display() }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ submission.get_status_display() }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> 时间记录
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled mb-0 small">
+                    <li class="mb-2">
+                        <strong>提交时间</strong><br>
+                        {{ submission.submitted_at.strftime('%Y-%m-%d %H:%M') if submission.submitted_at else '-' }}
+                    </li>
+                    <li class="mb-2">
+                        <strong>上级审核</strong><br>
+                        {{ submission.manager_reviewed_at.strftime('%Y-%m-%d %H:%M') if submission.manager_reviewed_at else '-' }}
+                    </li>
+                    <li>
+                        <strong>HR审核</strong><br>
+                        {{ submission.hr_reviewed_at.strftime('%Y-%m-%d %H:%M') if submission.hr_reviewed_at else '-' }}
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="row">
+            <!-- 需打分同级 -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white py-2">
+                        <small><i class="bi bi-people"></i> 需打分同级 ({{ submission.get_peer_reviewers()|length }})</small>
+                    </div>
+                    <div class="card-body p-2" style="max-height: 250px; overflow-y: auto;">
+                        {% for r in submission.get_peer_reviewers() %}
+                        <div class="small border-bottom py-1">
+                            {{ r.reviewer_name }}
+                            {% if r.reviewer_ldap %}<span class="text-muted">/ {{ r.reviewer_ldap }}</span>{% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small mb-0">暂无</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 需打分同级主管 -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-info text-white py-2">
+                        <small><i class="bi bi-person-badge"></i> 需打分同级主管 ({{ submission.get_peer_manager_reviewers()|length }})</small>
+                    </div>
+                    <div class="card-body p-2" style="max-height: 250px; overflow-y: auto;">
+                        {% for r in submission.get_peer_manager_reviewers() %}
+                        <div class="small border-bottom py-1">
+                            {{ r.reviewer_name }}
+                            {% if r.reviewer_ldap %}<span class="text-muted">/ {{ r.reviewer_ldap }}</span>{% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small mb-0">暂无</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 需打分下属 -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-success text-white py-2">
+                        <small><i class="bi bi-people-fill"></i> 需打分下属 ({{ submission.get_subordinate_reviewers()|length }})</small>
+                    </div>
+                    <div class="card-body p-2" style="max-height: 250px; overflow-y: auto;">
+                        {% for r in submission.get_subordinate_reviewers() %}
+                        <div class="small border-bottom py-1">
+                            {{ r.reviewer_name }}
+                            {% if r.reviewer_ldap %}<span class="text-muted">/ {{ r.reviewer_ldap }}</span>{% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small mb-0">暂无</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 需打分上级 -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header bg-warning py-2">
+                        <small><i class="bi bi-person-up"></i> 需打分上级 ({{ submission.get_superior_reviewers()|length }})</small>
+                    </div>
+                    <div class="card-body p-2" style="max-height: 250px; overflow-y: auto;">
+                        {% for r in submission.get_superior_reviewers() %}
+                        <div class="small border-bottom py-1">
+                            {{ r.reviewer_name }}
+                            {% if r.reviewer_ldap %}<span class="text-muted">/ {{ r.reviewer_ldap }}</span>{% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-muted small mb-0">暂无</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <a href="{{ url_for('hr.all_submissions') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> 返回列表
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}全部员工 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-people"></i> 全部员工 ({{ users|length }})</h4>
+        <hr>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover table-sm mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>姓名</th>
+                    <th>LDAP</th>
+                    <th>二级部门</th>
+                    <th>三级部门</th>
+                    <th>四级部门</th>
+                    <th>五级部门</th>
+                    <th>状态</th>
+                    <th>提交状态</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ user.name or '-' }}</strong></td>
+                    <td><code>{{ user.ldap_account or '-' }}</code></td>
+                    <td><small>{{ user.dept_level2 or '-' }}</small></td>
+                    <td><small>{{ user.dept_level3 or '-' }}</small></td>
+                    <td><small>{{ user.dept_level4 or '-' }}</small></td>
+                    <td><small>{{ user.dept_level5 or '-' }}</small></td>
+                    <td>{{ user.status or '在职' }}</td>
+                    <td>
+                        {% set sub = user.submissions.first() %}
+                        {% if sub %}
+                            {% if sub.status == 'draft' %}
+                            <span class="badge bg-secondary">待修改</span>
+                            {% elif sub.status == 'pending_manager' %}
+                            <span class="badge bg-warning text-dark">待上级审核</span>
+                            {% elif sub.status == 'pending_hr' %}
+                            <span class="badge bg-info">待HR审核</span>
+                            {% elif sub.status == 'approved' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% else %}
+                            <span class="badge bg-danger">已驳回</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-light text-dark">未提交</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center py-5">
+                        <i class="bi bi-people text-muted" style="font-size: 2rem;"></i>
+                        <p class="text-muted mt-2 mb-0">暂无员工数据</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

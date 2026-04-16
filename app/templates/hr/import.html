@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}导入数据 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-upload"></i> 导入Excel数据</h4>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-excel"></i> 上传Excel文件
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">选择Excel文件 (.xlsx)</label>
+                        <input type="file" class="form-control" name="file" accept=".xlsx" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Sheet名称</label>
+                        <input type="text" class="form-control" name="sheet_name"
+                               value="2025.12-评价关系-总" placeholder="输入要导入的Sheet名称">
+                        <small class="text-muted">默认读取"2025.12-评价关系-总"</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="clear_old" id="clear_old">
+                            <label class="form-check-label" for="clear_old">
+                                清除旧数据后导入 <span class="text-danger">（谨慎使用）</span>
+                            </label>
+                        </div>
+                        <small class="text-muted">勾选后会删除所有员工数据，重新导入；不勾选则只新增/更新数据</small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload"></i> 开始导入
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 导入说明
+            </div>
+            <div class="card-body">
+                <h6>Excel格式要求</h6>
+                <p class="small text-muted">
+                    数据从第4行开始，列结构如下：
+                </p>
+                <ul class="small">
+                    <li>B列：评分人姓名</li>
+                    <li>C列：评分人LDAP</li>
+                    <li>D-G列：二级~五级部门</li>
+                    <li>H列：在职状态</li>
+                    <li>I-J列：需打分同级（LDAP、姓名）</li>
+                    <li>O-P列：需打分同级主管（LDAP、姓名）</li>
+                    <li>U-V列：需打分下属（LDAP、姓名）</li>
+                    <li>AA-AB列：需打分上级（LDAP、姓名）</li>
+                </ul>
+
+                <hr>
+
+                <h6>导入行为</h6>
+                <ul class="small">
+                    <li><strong>不勾选"清除旧数据"</strong>：新用户会被创建，已存在的用户信息会更新，已有的提交记录保持不变</li>
+                    <li><strong>勾选"清除旧数据"</strong>：删除所有员工数据后重新导入，管理员账号会保留</li>
+                </ul>
+
+                <hr>
+
+                <h6>默认密码</h6>
+                <p class="small">新导入的员工账号默认密码为：<code>123456</code></p>
+            </div>
+        </div>
+
+        {% if sheets %}
+        <div class="card mt-3">
+            <div class="card-header bg-warning">
+                <i class="bi bi-exclamation-triangle"></i> 可用的Sheet
+            </div>
+            <div class="card-body">
+                <p class="small">该Excel文件包含以下Sheet：</p>
+                <ul class="small">
+                    {% for sheet in sheets %}
+                    <li>{{ sheet }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

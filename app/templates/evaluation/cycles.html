@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}考评周期管理 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="bi bi-calendar-range"></i> 考评周期管理</h4>
+            <div>
+                <a href="{{ url_for('evaluation.templates') }}" class="btn btn-outline-secondary me-2">
+                    <i class="bi bi-file-earmark-text"></i> 维度模板
+                </a>
+                <a href="{{ url_for('evaluation.create_cycle') }}" class="btn btn-primary">
+                    <i class="bi bi-plus"></i> 创建考评周期
+                </a>
+            </div>
+        </div>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        {% if cycles %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>周期名称</th>
+                        <th>开始日期</th>
+                        <th>结束日期</th>
+                        <th>状态</th>
+                        <th>任务数</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cycle in cycles %}
+                    <tr>
+                        <td><strong>{{ cycle.name }}</strong></td>
+                        <td>{{ cycle.start_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ cycle.end_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% if cycle.status == 'draft' %}
+                            <span class="badge bg-secondary">{{ cycle.get_status_display() }}</span>
+                            {% elif cycle.status == 'scoring' %}
+                            <span class="badge bg-primary">{{ cycle.get_status_display() }}</span>
+                            {% elif cycle.status == 'reviewing' %}
+                            <span class="badge bg-warning">{{ cycle.get_status_display() }}</span>
+                            {% elif cycle.status == 'calibrating' %}
+                            <span class="badge bg-info">{{ cycle.get_status_display() }}</span>
+                            {% elif cycle.status == 'completed' %}
+                            <span class="badge bg-success">{{ cycle.get_status_display() }}</span>
+                            {% else %}
+                            <span class="badge bg-light text-dark">{{ cycle.get_status_display() }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ cycle.tasks.count() }}</td>
+                        <td>{{ cycle.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 查看
+                            </a>
+                            {% if cycle.status == 'draft' %}
+                            <a href="{{ url_for('evaluation.edit_dimensions', cycle_id=cycle.id) }}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-gear"></i> 维度
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-calendar-x" style="font-size: 3rem; color: #ccc;"></i>
+            <p class="text-muted mt-3">暂无考评周期</p>
+            <a href="{{ url_for('evaluation.create_cycle') }}" class="btn btn-primary">
+                <i class="bi bi-plus"></i> 创建第一个考评周期
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

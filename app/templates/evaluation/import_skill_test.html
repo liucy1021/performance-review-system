@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}导入功底测成绩 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.cycles') }}">考评周期</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.skill_test_list', cycle_id=cycle.id) }}">功底测成绩</a></li>
+                <li class="breadcrumb-item active">导入</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-upload"></i> 导入功底测成绩</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle"></i> Excel 格式要求</h6>
+                    <ul class="mb-0">
+                        <li>必须包含 <strong>LDAP</strong> 列（用于匹配员工）</li>
+                        <li>必须包含 <strong>功底测成绩</strong> 或 <strong>成绩</strong> 列（成绩数值）</li>
+                        <li>第一行为表头，数据从第二行开始</li>
+                        <li>已存在的成绩会被更新</li>
+                    </ul>
+                </div>
+
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">选择 Excel 文件 <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" name="file" accept=".xlsx" required>
+                        <div class="form-text">支持 .xlsx 格式</div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.skill_test_list', cycle_id=cycle.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-upload"></i> 开始导入
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mt-4">
+            <div class="card-header">
+                <i class="bi bi-file-earmark-excel"></i> 示例格式
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>LDAP</th>
+                            <th>姓名</th>
+                            <th>功底测成绩</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>zhangsan</td>
+                            <td>张三</td>
+                            <td>85.5</td>
+                        </tr>
+                        <tr>
+                            <td>lisi</td>
+                            <td>李四</td>
+                            <td>90</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted small mb-0">* 姓名列可选，系统通过LDAP匹配员工</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

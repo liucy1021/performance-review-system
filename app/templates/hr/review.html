@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}HR审核 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-clipboard-check"></i> HR审核</h4>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header py-2">
+                <small><i class="bi bi-person"></i> 员工信息</small>
+            </div>
+            <div class="card-body p-2">
+                <p class="mb-1"><strong>{{ submission.user.name }}</strong></p>
+                <p class="mb-1 small text-muted">{{ submission.user.ldap_account }}</p>
+                <p class="mb-1 small">{{ submission.user.dept_level2 }}</p>
+                <p class="mb-1 small text-muted">{{ submission.user.dept_level3 }}</p>
+                <hr class="my-2">
+                <p class="mb-1 small">提交：{{ submission.submitted_at.strftime('%m-%d %H:%M') if submission.submitted_at else '-' }}</p>
+                <p class="mb-0 small">上级审核：{{ submission.manager_reviewed_at.strftime('%m-%d %H:%M') if submission.manager_reviewed_at else '-' }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-9">
+        <form method="POST">
+            <div class="row">
+                {% for type_info in [
+                    ('peer', '需打分同级', 'primary', submission.get_peer_reviewers()),
+                    ('peer_manager', '需打分同级主管', 'info', submission.get_peer_manager_reviewers()),
+                    ('subordinate', '需打分下属', 'success', submission.get_subordinate_reviewers()),
+                    ('superior', '需打分上级', 'warning', submission.get_superior_reviewers())
+                ] %}
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-header bg-{{ type_info[2] }} {% if type_info[2] != 'warning' %}text-white{% endif %} py-2">
+                            <small>{{ type_info[1] }} ({{ type_info[3]|length }})</small>
+                            <button type="button" class="btn btn-sm btn-light float-end py-0" onclick="addNewReviewer('{{ type_info[0] }}')">
+                                <i class="bi bi-plus"></i>
+                            </button>
+                        </div>
+                        <div class="card-body p-2" id="{{ type_info[0] }}-list" style="max-height: 200px; overflow-y: auto;">
+                            {% for r in type_info[3] %}
+                            <div class="reviewer-item d-flex justify-content-between align-items-center border-bottom py-1">
+                                <div class="small">
+                                    <input type="hidden" name="existing_reviewer_{{ r.id }}" value="1">
+                                    {{ r.reviewer_name }}
+                                    {% if r.reviewer_ldap %}<span class="text-muted">/ {{ r.reviewer_ldap }}</span>{% endif %}
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link text-danger p-0" onclick="removeExisting(this)">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </div>
+                            {% else %}
+                            <p class="text-muted small mb-0">暂无</p>
+                            {% endfor %}
+                            <div id="new-{{ type_info[0] }}-list"></div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="card">
+                <div class="card-body py-2">
+                    <div class="row align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small">驳回原因</label>
+                            <textarea class="form-control form-control-sm" name="reject_reason" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">驳回给</label>
+                            <select class="form-select form-select-sm" name="reject_to">
+                                <option value="employee">员工</option>
+                                <option value="manager">需打分上级</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5 text-end">
+                            <a href="{{ url_for('hr.dashboard') }}" class="btn btn-secondary btn-sm">返回</a>
+                            <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">驳回</button>
+                            <button type="submit" name="action" value="approve" class="btn btn-success btn-sm">通过</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addNewReviewer(type) {
+    const list = document.getElementById('new-' + type + '-list');
+    const html = `
+        <div class="new-reviewer-item border rounded p-1 mt-1">
+            <div class="row g-1">
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm" name="new_${type}_name[]" placeholder="姓名">
+                </div>
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm" name="new_${type}_ldap[]" placeholder="LDAP">
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="this.closest('.new-reviewer-item').remove()">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    list.insertAdjacentHTML('beforeend', html);
+}
+
+function removeExisting(btn) {
+    btn.closest('.reviewer-item').remove();
+}
+</script>
+{% endblock %}

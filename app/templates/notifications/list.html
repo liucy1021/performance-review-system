@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}通知中心 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="bi bi-bell"></i> 通知中心</h4>
+            {% if notifications.items %}
+            <form method="POST" action="{{ url_for('notifications.mark_all_read') }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-check-all"></i> 全部标为已读
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        <hr>
+    </div>
+</div>
+
+{% if notifications.items %}
+<div class="list-group">
+    {% for notification in notifications.items %}
+    <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-start {% if not notification.is_read %}bg-light{% endif %}">
+        <div class="ms-2 me-auto">
+            <div class="d-flex align-items-center">
+                {% if not notification.is_read %}
+                <span class="badge bg-primary rounded-pill me-2">新</span>
+                {% endif %}
+                <div class="fw-bold">{{ notification.title }}</div>
+            </div>
+            {% if notification.content %}
+            <p class="mb-1 text-muted small">{{ notification.content }}</p>
+            {% endif %}
+            <small class="text-muted">
+                <i class="bi bi-clock"></i> {{ notification.created_at.strftime('%Y-%m-%d %H:%M') }}
+                <span class="badge bg-secondary ms-2">{{ notification.get_type_display() }}</span>
+            </small>
+        </div>
+        <div class="btn-group-vertical btn-group-sm">
+            {% if notification.link %}
+            <form method="POST" action="{{ url_for('notifications.mark_read', notification_id=notification.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-right"></i> 查看
+                </button>
+            </form>
+            {% elif not notification.is_read %}
+            <form method="POST" action="{{ url_for('notifications.mark_read', notification_id=notification.id) }}" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-check"></i> 已读
+                </button>
+            </form>
+            {% endif %}
+            <form method="POST" action="{{ url_for('notifications.delete_notification', notification_id=notification.id) }}" class="d-inline mt-1">
+                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('确定删除此通知？')">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{# 分页 #}
+{% if notifications.pages > 1 %}
+<nav class="mt-4">
+    <ul class="pagination justify-content-center">
+        {% if notifications.has_prev %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('notifications.notification_list', page=notifications.prev_num) }}">上一页</a>
+        </li>
+        {% endif %}
+
+        {% for page_num in notifications.iter_pages() %}
+            {% if page_num %}
+                <li class="page-item {% if page_num == notifications.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('notifications.notification_list', page=page_num) }}">{{ page_num }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+            {% endif %}
+        {% endfor %}
+
+        {% if notifications.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="{{ url_for('notifications.notification_list', page=notifications.next_num) }}">下一页</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-bell-slash" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无通知</p>
+</div>
+{% endif %}
+{% endblock %}

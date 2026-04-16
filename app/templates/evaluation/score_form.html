@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}考评打分 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.my_tasks') }}">我的考评任务</a></li>
+                <li class="breadcrumb-item active">打分</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-star"></i> 对 {{ task.evaluatee.name }} 进行考评
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>被评人：</strong> {{ task.evaluatee.name }}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>关系：</strong>
+                            <span class="badge bg-secondary">{{ task.get_relation_type_display() }}</span>
+                        </div>
+                        <div class="col-md-4">
+                            <strong>部门：</strong> {{ task.evaluatee.dept_level2 or '-' }}
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" id="scoreForm">
+                    {% for dim in dimensions %}
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <strong>{{ dim.name }}</strong>
+                            <span class="badge bg-light text-dark float-end">权重: {{ dim.weight }}</span>
+                        </div>
+                        <div class="card-body">
+                            {% if dim.description %}
+                            <p class="text-muted small mb-3">{{ dim.description }}</p>
+                            {% endif %}
+
+                            <div class="mb-3">
+                                <label class="form-label">评分 <span class="text-danger">*</span></label>
+                                <div class="btn-group w-100" role="group">
+                                    {% for i in range(1, 6) %}
+                                    <input type="radio" class="btn-check" name="score_{{ dim.id }}"
+                                           id="score_{{ dim.id }}_{{ i }}" value="{{ i }}"
+                                           {% if existing_scores.get(dim.id) and existing_scores[dim.id].score == i %}checked{% endif %}>
+                                    <label class="btn btn-outline-primary" for="score_{{ dim.id }}_{{ i }}">
+                                        {{ i }}分
+                                        {% if i == 1 %}(差){% elif i == 3 %}(中){% elif i == 5 %}(优){% endif %}
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="mb-0">
+                                <label class="form-label">
+                                    评语
+                                    <small class="text-muted comment-hint-{{ dim.id }}">(选填)</small>
+                                    <small class="text-danger comment-required-{{ dim.id }}" style="display:none;">
+                                        (1分或5分必填)
+                                    </small>
+                                </label>
+                                <textarea name="comment_{{ dim.id }}" id="comment_{{ dim.id }}"
+                                          class="form-control comment-input" rows="2"
+                                          data-dim-id="{{ dim.id }}"
+                                          placeholder="请输入评语">{{ existing_scores.get(dim.id).comment if existing_scores.get(dim.id) else '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.my_tasks') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <div>
+                            <button type="submit" name="action" value="save" class="btn btn-outline-primary me-2">
+                                <i class="bi bi-save"></i> 暂存
+                            </button>
+                            <button type="submit" name="action" value="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> 提交
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> 打分说明
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>1分</strong> - 远低于预期</li>
+                    <li><strong>2分</strong> - 低于预期</li>
+                    <li><strong>3分</strong> - 符合预期</li>
+                    <li><strong>4分</strong> - 高于预期</li>
+                    <li><strong>5分</strong> - 远超预期</li>
+                </ul>
+                <hr>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-exclamation-circle text-warning"></i>
+                    打1分或5分时<strong class="text-danger">必须填写评语</strong>，说明具体原因。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 监听分数选择变化，动态显示评语必填提示
+document.querySelectorAll('input[type="radio"][name^="score_"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        const dimId = this.name.replace('score_', '');
+        const score = parseInt(this.value);
+        const hintEl = document.querySelector('.comment-hint-' + dimId);
+        const requiredEl = document.querySelector('.comment-required-' + dimId);
+        const commentEl = document.getElementById('comment_' + dimId);
+
+        if (score === 1 || score === 5) {
+            hintEl.style.display = 'none';
+            requiredEl.style.display = 'inline';
+            commentEl.classList.add('border-warning');
+            commentEl.placeholder = '请说明给出' + score + '分的具体原因（必填）';
+        } else {
+            hintEl.style.display = 'inline';
+            requiredEl.style.display = 'none';
+            commentEl.classList.remove('border-warning');
+            commentEl.placeholder = '请输入评语（选填）';
+        }
+    });
+});
+
+// 页面加载时检查已有的分数
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('input[type="radio"][name^="score_"]:checked').forEach(function(radio) {
+        radio.dispatchEvent(new Event('change'));
+    });
+});
+
+// 表单提交验证
+document.getElementById('scoreForm').addEventListener('submit', function(e) {
+    const action = e.submitter ? e.submitter.value : 'save';
+
+    // 只在提交时验证，暂存不验证
+    if (action !== 'submit') {
+        return true;
+    }
+
+    let hasError = false;
+    let errorMessages = [];
+
+    // 获取所有维度ID
+    const dimIds = [];
+    document.querySelectorAll('.comment-input').forEach(function(el) {
+        dimIds.push(el.dataset.dimId);
+    });
+
+    // 检查每个维度
+    dimIds.forEach(function(dimId) {
+        const selectedRadio = document.querySelector('input[name="score_' + dimId + '"]:checked');
+        const commentEl = document.getElementById('comment_' + dimId);
+        const dimCard = commentEl.closest('.card');
+        const dimName = dimCard.querySelector('.card-header strong').textContent;
+
+        if (!selectedRadio) {
+            hasError = true;
+            errorMessages.push('请为"' + dimName + '"打分');
+            return;
+        }
+
+        const score = parseInt(selectedRadio.value);
+        const comment = commentEl.value.trim();
+
+        if ((score === 1 || score === 5) && !comment) {
+            hasError = true;
+            errorMessages.push('"' + dimName + '"打了' + score + '分，请填写评语说明原因');
+            commentEl.classList.add('is-invalid');
+        } else {
+            commentEl.classList.remove('is-invalid');
+        }
+    });
+
+    if (hasError) {
+        e.preventDefault();
+        alert('请完善以下内容：\n\n' + errorMessages.join('\n'));
+        return false;
+    }
+
+    return true;
+});
+</script>
+{% endblock %}

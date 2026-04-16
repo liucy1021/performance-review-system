@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.name }} 考评详情 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.summary', cycle_id=cycle_id) }}">考评结果汇总</a></li>
+                <li class="breadcrumb-item active">{{ user.name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-person"></i> 员工信息
+            </div>
+            <div class="card-body">
+                <p><strong>姓名：</strong> {{ user.name }}</p>
+                <p><strong>LDAP：</strong> {{ user.ldap_account }}</p>
+                <p><strong>部门：</strong> {{ user.get_full_dept() or '-' }}</p>
+                <p class="mb-0"><strong>收到评分：</strong> {{ tasks|length }} 份</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> 各维度汇总
+            </div>
+            <div class="card-body">
+                {% if dimension_summary %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>维度</th>
+                            <th>原始平均分</th>
+                            <th>校准后平均分</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dim_name, data in dimension_summary.items() %}
+                        <tr>
+                            <td>{{ dim_name }}</td>
+                            <td>
+                                {% if data.scores %}
+                                {{ "%.2f"|format(data.scores|sum / data.scores|length) }}
+                                <small class="text-muted">({{ data.scores|length }}人)</small>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if data.calibrated %}
+                                <strong>{{ "%.2f"|format(data.calibrated|sum / data.calibrated|length) }}</strong>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted mb-0">暂无数据</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详细打分记录 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ol"></i> 详细打分记录
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>评分人</th>
+                                <th>关系类型</th>
+                                <th>维度</th>
+                                <th>原始分</th>
+                                <th>校准分</th>
+                                <th>评语</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks %}
+                            {% for score in task.scores.all() %}
+                            <tr>
+                                <td>
+                                    {{ task.evaluator.name }}
+                                    <br><small class="text-muted">{{ task.evaluator.ldap_account }}</small>
+                                </td>
+                                <td><span class="badge bg-info">{{ task.get_relation_type_display() }}</span></td>
+                                <td>{{ score.dimension.name }}</td>
+                                <td>{{ score.score }}</td>
+                                <td>
+                                    {% if score.calibrated_score %}
+                                    <strong class="text-primary">{{ score.calibrated_score }}</strong>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if score.comment %}
+                                    <small>{{ score.comment[:50] }}{% if score.comment|length > 50 %}...{% endif %}</small>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if task.status == 'completed' else 'secondary' }}">
+                                        {{ task.get_status_display() }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">暂无打分记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

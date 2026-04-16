@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}操作审计日志 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4><i class="bi bi-journal-text"></i> 操作审计日志</h4>
+                <p class="text-muted mb-0">查看系统关键操作记录</p>
+            </div>
+            <a href="{{ url_for('evaluation.export_audit_logs', action=action_filter, date_from=date_from, date_to=date_to) }}" class="btn btn-success">
+                <i class="bi bi-download"></i> 导出Excel
+            </a>
+        </div>
+        <hr>
+    </div>
+</div>
+
+{# 筛选 #}
+<form method="GET" class="row g-3 mb-4">
+    <div class="col-md-3">
+        <label class="form-label">操作类型</label>
+        <select name="action" class="form-select form-select-sm">
+            <option value="">全部类型</option>
+            {% for code, name in action_types %}
+            <option value="{{ code }}" {{ 'selected' if action_filter == code else '' }}>{{ name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">开始日期</label>
+        <input type="date" name="date_from" class="form-control form-control-sm" value="{{ date_from }}">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label">结束日期</label>
+        <input type="date" name="date_to" class="form-control form-control-sm" value="{{ date_to }}">
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+        <button type="submit" class="btn btn-primary btn-sm me-2">
+            <i class="bi bi-search"></i> 筛选
+        </button>
+        <a href="{{ url_for('evaluation.audit_logs') }}" class="btn btn-outline-secondary btn-sm">重置</a>
+    </div>
+</form>
+
+{% if logs %}
+<div class="table-responsive">
+    <table class="table table-hover table-sm">
+        <thead class="table-light">
+            <tr>
+                <th style="width: 150px;">时间</th>
+                <th style="width: 100px;">操作人</th>
+                <th style="width: 120px;">操作类型</th>
+                <th>操作对象</th>
+                <th>修改前</th>
+                <th>修改后</th>
+                <th>原因/说明</th>
+                <th style="width: 100px;">IP地址</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td class="small">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                <td><strong>{{ log.operator_name }}</strong></td>
+                <td>
+                    <span class="badge
+                        {% if log.action_type == 'score_modify' %}bg-warning text-dark
+                        {% elif log.action_type == 'calibration' %}bg-info
+                        {% elif log.action_type == 'result_publish' %}bg-success
+                        {% elif log.action_type == 'reminder_send' %}bg-primary
+                        {% else %}bg-secondary{% endif %}">
+                        {{ log.get_action_display() }}
+                    </span>
+                </td>
+                <td>{{ log.target_name or '-' }}</td>
+                <td class="small text-muted">{{ log.before_value[:50] if log.before_value else '-' }}{% if log.before_value and log.before_value|length > 50 %}...{% endif %}</td>
+                <td class="small text-muted">{{ log.after_value[:50] if log.after_value else '-' }}{% if log.after_value and log.after_value|length > 50 %}...{% endif %}</td>
+                <td class="small">{{ log.reason[:50] if log.reason else '-' }}{% if log.reason and log.reason|length > 50 %}...{% endif %}</td>
+                <td class="small text-muted">{{ log.ip_address or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="text-muted small mt-3">
+    <i class="bi bi-info-circle"></i> 显示最近 500 条记录。更多记录请导出Excel查看。
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-journal-x" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无操作日志</p>
+</div>
+{% endif %}
+{% endblock %}

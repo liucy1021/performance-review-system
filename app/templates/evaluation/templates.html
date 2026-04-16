@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}维度模板管理 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-file-earmark-text"></i> 维度模板管理</h4>
+    <a href="{{ url_for('evaluation.create_template') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> 新建模板
+    </a>
+</div>
+
+{% if templates %}
+<div class="row">
+    {% for template in templates %}
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="bi bi-file-earmark-text"></i> {{ template.name }}
+                    {% if template.is_default %}
+                    <span class="badge bg-success ms-2">默认</span>
+                    {% endif %}
+                </span>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                        操作
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{{ url_for('evaluation.edit_template', template_id=template.id) }}">
+                            <i class="bi bi-pencil"></i> 编辑
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{{ url_for('evaluation.delete_template', template_id=template.id) }}"
+                                  onsubmit="return confirm('确定要删除此模板吗？');" style="display:inline;">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if template.description %}
+                <p class="text-muted mb-3">{{ template.description }}</p>
+                {% endif %}
+
+                {% set dimensions = template.get_dimensions() %}
+                <p class="mb-2"><strong>包含 {{ dimensions|length }} 个评分维度：</strong></p>
+
+                <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>维度</th>
+                                <th>适用关系</th>
+                                <th>权重</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dim in dimensions[:5] %}
+                            <tr>
+                                <td>{{ dim.name }}</td>
+                                <td>
+                                    {% set type_map = {'all': '全部', 'peer': '同级', 'peer_manager': '同级主管', 'subordinate': '下属', 'superior': '上级'} %}
+                                    <span class="badge bg-secondary">{{ type_map.get(dim.relation_type, dim.relation_type) }}</span>
+                                </td>
+                                <td>{{ dim.weight }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% if dimensions|length > 5 %}
+                            <tr>
+                                <td colspan="3" class="text-muted text-center">
+                                    ... 还有 {{ dimensions|length - 5 }} 个维度
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer text-muted small">
+                创建于 {{ template.created_at.strftime('%Y-%m-%d %H:%M') }}
+                {% if template.creator %}
+                 | {{ template.creator.name }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> 暂无维度模板。您可以<a href="{{ url_for('evaluation.create_template') }}">创建新模板</a>，
+    或者从已有的考评周期中<a href="{{ url_for('evaluation.cycles') }}">保存为模板</a>。
+</div>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('evaluation.cycles') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> 返回考评周期
+    </a>
+</div>
+{% endblock %}

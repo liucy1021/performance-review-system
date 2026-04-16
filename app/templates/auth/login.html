@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 绩效考评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card mt-5">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0"><i class="bi bi-box-arrow-in-right"></i> 用户登录</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">LDAP账号</label>
+                        <input type="text" class="form-control" name="ldap_account" required autofocus
+                               placeholder="请输入LDAP账号">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" required
+                               placeholder="请输入密码">
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">登录</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center">
+                <small>还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a></small>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6 class="card-title">演示账号</h6>
+                <small class="text-muted">
+                    <div>HR: hr001 / 123456</div>
+                    <div>上级: manager001 / 123456</div>
+                    <div>员工: emp001, emp002, emp003 / 123456</div>
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

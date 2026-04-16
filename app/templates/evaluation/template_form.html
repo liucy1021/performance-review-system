@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}{{ '编辑' if template else '创建' }}维度模板 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-text"></i>
+                    {{ '编辑' if template else '创建' }}维度模板
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="templateForm">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">模板名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required
+                                   value="{{ template.name if template else '' }}"
+                                   placeholder="如：2024年标准评分维度">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">描述</label>
+                            <input type="text" class="form-control" name="description"
+                                   value="{{ template.description if template else '' }}"
+                                   placeholder="可选描述">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="is_default" id="isDefault"
+                                   {{ 'checked' if template and template.is_default else '' }}>
+                            <label class="form-check-label" for="isDefault">
+                                设为默认模板
+                            </label>
+                            <div class="form-text">创建新考评周期时会自动使用默认模板的维度配置</div>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="mb-3">评分维度配置</h6>
+
+                    <div id="dimensionsContainer">
+                        {% if template %}
+                            {% for dim in template.get_dimensions() %}
+                            <div class="dimension-row card mb-2">
+                                <div class="card-body py-2">
+                                    <div class="row align-items-center">
+                                        <div class="col-md-1 text-center">
+                                            <span class="badge bg-secondary dimension-order">{{ loop.index }}</span>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="text" class="form-control form-control-sm"
+                                                   name="dim_name[]" placeholder="维度名称" required
+                                                   value="{{ dim.name }}">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <input type="text" class="form-control form-control-sm"
+                                                   name="dim_description[]" placeholder="说明（可选）"
+                                                   value="{{ dim.description or '' }}">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <select class="form-select form-select-sm" name="dim_relation_type[]">
+                                                <option value="all" {{ 'selected' if dim.relation_type == 'all' else '' }}>全部</option>
+                                                <option value="superior" {{ 'selected' if dim.relation_type == 'superior' else '' }}>上级</option>
+                                                <option value="peer" {{ 'selected' if dim.relation_type == 'peer' else '' }}>同级</option>
+                                                <option value="peer_manager" {{ 'selected' if dim.relation_type == 'peer_manager' else '' }}>同级主管</option>
+                                                <option value="subordinate" {{ 'selected' if dim.relation_type == 'subordinate' else '' }}>下属</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control" name="dim_weight[]"
+                                                       value="{{ dim.weight }}" step="0.1" min="0.1" max="10">
+                                                <span class="input-group-text">权重</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-1">
+                                            <button type="button" class="btn btn-sm btn-outline-danger remove-dimension">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="addDimension">
+                        <i class="bi bi-plus"></i> 添加维度
+                    </button>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.templates') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> 保存模板
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let dimensionCount = {{ template.get_dimensions()|length if template else 0 }};
+
+function addDimensionRow(name='', description='', relationType='all', weight='1') {
+    dimensionCount++;
+    const html = `
+        <div class="dimension-row card mb-2">
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-1 text-center">
+                        <span class="badge bg-secondary dimension-order">${dimensionCount}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control form-control-sm"
+                               name="dim_name[]" placeholder="维度名称" required value="${name}">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control form-control-sm"
+                               name="dim_description[]" placeholder="说明（可选）" value="${description}">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select form-select-sm" name="dim_relation_type[]">
+                            <option value="all" ${relationType === 'all' ? 'selected' : ''}>全部</option>
+                            <option value="superior" ${relationType === 'superior' ? 'selected' : ''}>上级</option>
+                            <option value="peer" ${relationType === 'peer' ? 'selected' : ''}>同级</option>
+                            <option value="peer_manager" ${relationType === 'peer_manager' ? 'selected' : ''}>同级主管</option>
+                            <option value="subordinate" ${relationType === 'subordinate' ? 'selected' : ''}>下属</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="input-group input-group-sm">
+                            <input type="number" class="form-control" name="dim_weight[]"
+                                   value="${weight}" step="0.1" min="0.1" max="10">
+                            <span class="input-group-text">权重</span>
+                        </div>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-dimension">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    document.getElementById('dimensionsContainer').insertAdjacentHTML('beforeend', html);
+    updateDimensionOrders();
+}
+
+function updateDimensionOrders() {
+    document.querySelectorAll('.dimension-order').forEach((el, index) => {
+        el.textContent = index + 1;
+    });
+}
+
+document.getElementById('addDimension').addEventListener('click', function() {
+    addDimensionRow();
+});
+
+document.getElementById('dimensionsContainer').addEventListener('click', function(e) {
+    if (e.target.closest('.remove-dimension')) {
+        e.target.closest('.dimension-row').remove();
+        dimensionCount--;
+        updateDimensionOrders();
+    }
+});
+
+// 如果是新建模板且没有维度，添加一个空行
+if (dimensionCount === 0) {
+    addDimensionRow();
+}
+</script>
+{% endblock %}

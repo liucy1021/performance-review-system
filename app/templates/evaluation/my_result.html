@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}我的绩效结果 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-award"></i> 我的绩效结果</h4>
+        <p class="text-muted">查看您的绩效考评结果</p>
+        <hr>
+    </div>
+</div>
+
+{% if results %}
+<div class="row">
+    {% for result, cycle in results %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">{{ cycle.name }}</h6>
+            </div>
+            <div class="card-body text-center">
+                <div class="display-4 mb-3">
+                    {% if result.final_grade == 'A' %}
+                    <span class="text-success">{{ result.final_grade }}</span>
+                    {% elif result.final_grade == 'B' %}
+                    <span class="text-primary">{{ result.final_grade }}</span>
+                    {% elif result.final_grade == 'C' %}
+                    <span class="text-info">{{ result.final_grade }}</span>
+                    {% elif result.final_grade == 'D' %}
+                    <span class="text-warning">{{ result.final_grade }}</span>
+                    {% else %}
+                    <span class="text-danger">{{ result.final_grade or '-' }}</span>
+                    {% endif %}
+                </div>
+                <p class="h5 text-muted">{{ result.get_grade_display() }}</p>
+
+                {% if result.notes %}
+                <hr>
+                <p class="small text-muted">{{ result.notes }}</p>
+                {% endif %}
+            </div>
+            <div class="card-footer text-muted small">
+                <i class="bi bi-calendar"></i> {{ cycle.start_date.strftime('%Y-%m-%d') }} ~ {{ cycle.end_date.strftime('%Y-%m-%d') }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="alert alert-info mt-3">
+    <i class="bi bi-info-circle"></i>
+    <strong>说明：</strong>绩效等级由考评打分、功底测成绩等多维度综合评定。如对结果有异议，可提交申诉。
+    <a href="{{ url_for('evaluation.submit_appeal') }}" class="alert-link">提交申诉</a>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-file-earmark-x" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无已下发的绩效结果</p>
+    <p class="small text-muted">绩效结果将在考评周期完成后由HR下发</p>
+</div>
+{% endif %}
+{% endblock %}

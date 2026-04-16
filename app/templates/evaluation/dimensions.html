@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}配置考评维度 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.cycles') }}">考评周期</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item active">配置维度</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-sliders"></i> 配置考评维度</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    不同的关系类型（同级/上级/下属/同级主管）可以设置不同的考评维度。
+                    选择"全部"表示该维度适用于所有关系类型。
+                </div>
+
+                <form method="POST" id="dimensionForm">
+                    <div id="dimensionList">
+                        {% for dim in dimensions %}
+                        <div class="dimension-item card mb-3">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-2">
+                                        <label class="form-label">适用关系</label>
+                                        <select name="relation_type[]" class="form-select">
+                                            <option value="all" {% if dim.relation_type == 'all' %}selected{% endif %}>全部</option>
+                                            <option value="peer" {% if dim.relation_type == 'peer' %}selected{% endif %}>同级</option>
+                                            <option value="peer_manager" {% if dim.relation_type == 'peer_manager' %}selected{% endif %}>同级主管</option>
+                                            <option value="subordinate" {% if dim.relation_type == 'subordinate' %}selected{% endif %}>下属</option>
+                                            <option value="superior" {% if dim.relation_type == 'superior' %}selected{% endif %}>上级</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">维度名称 <span class="text-danger">*</span></label>
+                                        <input type="text" name="dimension_name[]" class="form-control" value="{{ dim.name }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">说明</label>
+                                        <input type="text" name="dimension_desc[]" class="form-control" value="{{ dim.description or '' }}" placeholder="维度说明（可选）">
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">权重</label>
+                                        <input type="number" name="dimension_weight[]" class="form-control" value="{{ dim.weight }}" step="0.1" min="0.1">
+                                    </div>
+                                    <div class="col-md-1 d-flex align-items-end">
+                                        <button type="button" class="btn btn-outline-danger" onclick="removeDimension(this)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" class="btn btn-outline-primary mb-3" onclick="addDimension()">
+                        <i class="bi bi-plus"></i> 添加维度
+                    </button>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> 保存维度配置
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addDimension() {
+    const html = `
+        <div class="dimension-item card mb-3">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        <label class="form-label">适用关系</label>
+                        <select name="relation_type[]" class="form-select">
+                            <option value="all">全部</option>
+                            <option value="peer">同级</option>
+                            <option value="peer_manager">同级主管</option>
+                            <option value="subordinate">下属</option>
+                            <option value="superior">上级</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">维度名称 <span class="text-danger">*</span></label>
+                        <input type="text" name="dimension_name[]" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">说明</label>
+                        <input type="text" name="dimension_desc[]" class="form-control" placeholder="维度说明（可选）">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">权重</label>
+                        <input type="number" name="dimension_weight[]" class="form-control" value="1.0" step="0.1" min="0.1">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="button" class="btn btn-outline-danger" onclick="removeDimension(this)">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    document.getElementById('dimensionList').insertAdjacentHTML('beforeend', html);
+}
+
+function removeDimension(btn) {
+    btn.closest('.dimension-item').remove();
+}
+
+// 如果没有维度，添加一个空的
+document.addEventListener('DOMContentLoaded', function() {
+    if (document.querySelectorAll('.dimension-item').length === 0) {
+        addDimension();
+    }
+});
+</script>
+{% endblock %}

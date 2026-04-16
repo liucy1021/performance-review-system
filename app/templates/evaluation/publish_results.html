@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}绩效结果下发 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-send"></i> 绩效结果下发</h4>
+        <p class="text-muted">周期: {{ cycle.name }}</p>
+        <hr>
+    </div>
+</div>
+
+{# 操作按钮 #}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex gap-2 flex-wrap">
+            {% if not results %}
+            <form method="POST" class="d-inline">
+                <input type="hidden" name="action" value="generate">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-calculator"></i> 生成绩效结果
+                </button>
+            </form>
+            {% elif results %}
+            <form method="POST" class="d-inline" id="publishAllForm">
+                <input type="hidden" name="action" value="publish">
+                <button type="button" class="btn btn-success" onclick="confirmPublishAll()">
+                    <i class="bi bi-send"></i> 发布全部未下发结果
+                </button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> 返回周期详情
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if results %}
+{# 统计卡片 #}
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ results|length }}</h3>
+                <p class="text-muted mb-0">总人数</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ results|selectattr('0.is_published', 'true')|list|length }}</h3>
+                <p class="text-muted mb-0">已下发</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">{{ results|selectattr('0.is_published', 'false')|list|length }}</h3>
+                <p class="text-muted mb-0">待下发</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">
+                    {% set grade_a = results|selectattr('0.final_grade', 'equalto', 'A')|list|length %}
+                    {{ grade_a }}
+                </h3>
+                <p class="text-muted mb-0">A等级人数</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# 结果列表 #}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th><input type="checkbox" id="checkAll" onclick="toggleAll(this)"></th>
+                <th>姓名</th>
+                <th>部门</th>
+                <th>综合分</th>
+                <th>等级</th>
+                <th>状态</th>
+                <th>下发时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for result, user in results %}
+            <tr>
+                <td>
+                    {% if not result.is_published %}
+                    <input type="checkbox" name="user_ids[]" value="{{ user.id }}" form="publishAllForm">
+                    {% endif %}
+                </td>
+                <td><strong>{{ user.name }}</strong></td>
+                <td>{{ user.dept_level2 }}</td>
+                <td>{{ '%.2f'|format(result.final_score) if result.final_score else '-' }}</td>
+                <td>
+                    <span class="badge {% if result.final_grade == 'A' %}bg-success{% elif result.final_grade == 'B' %}bg-primary{% elif result.final_grade == 'C' %}bg-info{% elif result.final_grade == 'D' %}bg-warning{% else %}bg-danger{% endif %} fs-6">
+                        {{ result.final_grade or '-' }}
+                    </span>
+                </td>
+                <td>
+                    {% if result.is_published %}
+                    <span class="badge bg-success">已下发</span>
+                    {% else %}
+                    <span class="badge bg-secondary">待下发</span>
+                    {% endif %}
+                </td>
+                <td>{{ result.published_at.strftime('%Y-%m-%d %H:%M') if result.published_at else '-' }}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="editGrade({{ result.id }}, '{{ result.final_grade or '' }}', '{{ user.name }}')">
+                        <i class="bi bi-pencil"></i> 调整等级
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-file-earmark-x" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无绩效结果数据</p>
+    <p class="small text-muted">请先点击"生成绩效结果"按钮</p>
+</div>
+{% endif %}
+
+{# 调整等级模态框 #}
+<div class="modal fade" id="editGradeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST">
+                <input type="hidden" name="action" value="update_grade">
+                <input type="hidden" name="result_id" id="editResultId">
+                <div class="modal-header">
+                    <h5 class="modal-title">调整绩效等级</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>员工：<strong id="editUserName"></strong></p>
+                    <div class="mb-3">
+                        <label class="form-label">绩效等级</label>
+                        <select name="grade" id="editGrade" class="form-select" required>
+                            <option value="A">A - 优秀</option>
+                            <option value="B">B - 良好</option>
+                            <option value="C">C - 合格</option>
+                            <option value="D">D - 待改进</option>
+                            <option value="E">E - 不合格</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">调整原因 <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required placeholder="请填写调整原因..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleAll(checkbox) {
+    document.querySelectorAll('input[name="user_ids[]"]').forEach(cb => {
+        cb.checked = checkbox.checked;
+    });
+}
+
+function confirmPublishAll() {
+    if (confirm('确定要发布选中的绩效结果吗？发布后员工将可以在系统中查看自己的绩效等级。')) {
+        document.getElementById('publishAllForm').submit();
+    }
+}
+
+function editGrade(resultId, currentGrade, userName) {
+    document.getElementById('editResultId').value = resultId;
+    document.getElementById('editUserName').textContent = userName;
+    if (currentGrade) {
+        document.getElementById('editGrade').value = currentGrade;
+    }
+    new bootstrap.Modal(document.getElementById('editGradeModal')).show();
+}
+</script>
+{% endblock %}

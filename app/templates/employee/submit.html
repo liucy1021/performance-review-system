@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}编辑评价关系 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-pencil-square"></i> 编辑评价关系</h4>
+        <p class="text-muted">请检查并修改您的360度评价关系。<span class="text-danger">*</span> 为必填项。</p>
+        <hr>
+    </div>
+</div>
+
+<form method="POST" id="submitForm">
+    <div class="row">
+        <!-- 需打分同级 -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-people"></i> 需打分同级 <small class="opacity-75">（选填）</small>
+                    <button type="button" class="btn btn-sm btn-light float-end" onclick="addReviewer('peer')">
+                        <i class="bi bi-plus"></i> 添加
+                    </button>
+                </div>
+                <div class="card-body" id="peer-list" style="max-height: 350px; overflow-y: auto;">
+                    {% if submission %}
+                        {% for r in submission.get_peer_reviewers() %}
+                        <div class="reviewer-form-item mb-2 p-2 border rounded">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="peer_name[]"
+                                           placeholder="姓名" value="{{ r.reviewer_name }}">
+                                </div>
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="peer_ldap[]"
+                                           placeholder="LDAP" value="{{ r.reviewer_ldap or '' }}">
+                                </div>
+                                <div class="col-2">
+                                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeReviewer(this)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 需打分同级主管 -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-info text-white">
+                    <i class="bi bi-person-badge"></i> 需打分同级主管 <small class="opacity-75">（选填）</small>
+                    <button type="button" class="btn btn-sm btn-light float-end" onclick="addReviewer('peer_manager')">
+                        <i class="bi bi-plus"></i> 添加
+                    </button>
+                </div>
+                <div class="card-body" id="peer_manager-list" style="max-height: 350px; overflow-y: auto;">
+                    {% if submission %}
+                        {% for r in submission.get_peer_manager_reviewers() %}
+                        <div class="reviewer-form-item mb-2 p-2 border rounded">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="peer_manager_name[]"
+                                           placeholder="姓名" value="{{ r.reviewer_name }}">
+                                </div>
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="peer_manager_ldap[]"
+                                           placeholder="LDAP" value="{{ r.reviewer_ldap or '' }}">
+                                </div>
+                                <div class="col-2">
+                                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeReviewer(this)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 需打分下属 -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <i class="bi bi-people-fill"></i> 需打分下属 <small class="opacity-75">（选填）</small>
+                    <button type="button" class="btn btn-sm btn-light float-end" onclick="addReviewer('subordinate')">
+                        <i class="bi bi-plus"></i> 添加
+                    </button>
+                </div>
+                <div class="card-body" id="subordinate-list" style="max-height: 350px; overflow-y: auto;">
+                    {% if submission %}
+                        {% for r in submission.get_subordinate_reviewers() %}
+                        <div class="reviewer-form-item mb-2 p-2 border rounded">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="subordinate_name[]"
+                                           placeholder="姓名" value="{{ r.reviewer_name }}">
+                                </div>
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="subordinate_ldap[]"
+                                           placeholder="LDAP" value="{{ r.reviewer_ldap or '' }}">
+                                </div>
+                                <div class="col-2">
+                                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeReviewer(this)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 上级 -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning">
+                    <i class="bi bi-person-up"></i> 需打分上级 <span class="text-danger">*必填</span>
+                    <button type="button" class="btn btn-sm btn-light float-end" onclick="addReviewer('superior')">
+                        <i class="bi bi-plus"></i> 添加
+                    </button>
+                </div>
+                <div class="card-body" id="superior-list" style="max-height: 350px; overflow-y: auto;">
+                    {% if submission %}
+                        {% for r in submission.get_superior_reviewers() %}
+                        <div class="reviewer-form-item mb-2 p-2 border rounded">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="superior_name[]"
+                                           placeholder="姓名 *" value="{{ r.reviewer_name }}" required>
+                                </div>
+                                <div class="col-5">
+                                    <input type="text" class="form-control form-control-sm" name="superior_ldap[]"
+                                           placeholder="LDAP" value="{{ r.reviewer_ldap or '' }}">
+                                </div>
+                                <div class="col-2">
+                                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeReviewer(this)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('employee.dashboard') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <div>
+                            <button type="submit" name="action" value="save" class="btn btn-outline-primary me-2">
+                                <i class="bi bi-save"></i> 保存
+                            </button>
+                            <button type="submit" name="action" value="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> 提交审核
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addReviewer(type) {
+    const listId = type + '-list';
+    const list = document.getElementById(listId);
+    const isRequired = (type === 'superior');  // 只有上级是必填
+
+    const html = `
+        <div class="reviewer-form-item mb-2 p-2 border rounded border-success">
+            <div class="row g-2 align-items-center">
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm" name="${type}_name[]"
+                           placeholder="姓名${isRequired ? ' *' : ''}" ${isRequired ? 'required' : ''}>
+                </div>
+                <div class="col-5">
+                    <input type="text" class="form-control form-control-sm" name="${type}_ldap[]"
+                           placeholder="LDAP">
+                </div>
+                <div class="col-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100" onclick="removeReviewer(this)">
+                        <i class="bi bi-x"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    list.insertAdjacentHTML('beforeend', html);
+}
+
+function removeReviewer(btn) {
+    btn.closest('.reviewer-form-item').remove();
+}
+
+// 初始化：如果没有数据，自动添加空行
+document.addEventListener('DOMContentLoaded', function() {
+    const types = ['peer', 'peer_manager', 'subordinate', 'superior'];
+    types.forEach(type => {
+        const list = document.getElementById(type + '-list');
+        if (list && list.querySelectorAll('.reviewer-form-item').length === 0) {
+            addReviewer(type);
+        }
+    });
+});
+</script>
+{% endblock %}

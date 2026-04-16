@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}注册 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card mt-4">
+            <div class="card-header bg-success text-white text-center">
+                <h5 class="mb-0"><i class="bi bi-person-plus"></i> 员工注册</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle"></i> 注册后需等待HR审核通过才能登录
+                </div>
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">LDAP账号 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="ldap_account" required
+                                   placeholder="请输入LDAP账号">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" required
+                                   placeholder="请输入姓名">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">二级部门 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="dept_level2" required
+                               placeholder="如：技术部">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">三级部门</label>
+                            <input type="text" class="form-control" name="dept_level3"
+                                   placeholder="选填">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">四级部门</label>
+                            <input type="text" class="form-control" name="dept_level4"
+                                   placeholder="选填">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">五级部门</label>
+                        <input type="text" class="form-control" name="dept_level5"
+                               placeholder="选填">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">密码 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password" required
+                                   placeholder="请设置密码">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">确认密码 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" name="password2" required
+                                   placeholder="请再次输入密码">
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-success">提交注册申请</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center">
+                <small>已有账号？<a href="{{ url_for('auth.login') }}">立即登录</a></small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

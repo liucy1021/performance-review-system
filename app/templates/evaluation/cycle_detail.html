@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cycle.name }} - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.cycles') }}">考评周期</a></li>
+                <li class="breadcrumb-item active">{{ cycle.name }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{{ cycle.name }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>状态：</strong>
+                        {% if cycle.status == 'draft' %}
+                        <span class="badge bg-secondary">{{ cycle.get_status_display() }}</span>
+                        {% elif cycle.status == 'scoring' %}
+                        <span class="badge bg-primary">{{ cycle.get_status_display() }}</span>
+                        {% elif cycle.status == 'calibrating' %}
+                        <span class="badge bg-info">{{ cycle.get_status_display() }}</span>
+                        {% elif cycle.status == 'completed' %}
+                        <span class="badge bg-success">{{ cycle.get_status_display() }}</span>
+                        {% else %}
+                        <span class="badge bg-warning">{{ cycle.get_status_display() }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>开始：</strong> {{ cycle.start_date.strftime('%Y-%m-%d') }}
+                    </div>
+                    <div class="col-md-4">
+                        <strong>结束：</strong> {{ cycle.end_date.strftime('%Y-%m-%d') }}
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col">
+                        <h4 class="text-primary">{{ stats.total_tasks }}</h4>
+                        <small class="text-muted">总任务</small>
+                    </div>
+                    <div class="col">
+                        <h4 class="text-secondary">{{ stats.draft }}</h4>
+                        <small class="text-muted">待打分</small>
+                    </div>
+                    <div class="col">
+                        <h4 class="text-warning">{{ stats.submitted }}</h4>
+                        <small class="text-muted">待审核</small>
+                    </div>
+                    <div class="col">
+                        <h4 class="text-info">{{ stats.approved }}</h4>
+                        <small class="text-muted">已审核</small>
+                    </div>
+                    <div class="col">
+                        <h4 class="text-success">{{ stats.completed }}</h4>
+                        <small class="text-muted">已完成</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- 主要操作 -->
+        <div class="card mb-3">
+            <div class="card-header">主要操作</div>
+            <div class="card-body">
+                <a href="{{ url_for('evaluation.skill_test_list', cycle_id=cycle.id) }}" class="btn btn-outline-info w-100 mb-2">
+                    <i class="bi bi-journal-check"></i> 功底测成绩
+                </a>
+
+                {% if cycle.status == 'draft' %}
+                <a href="{{ url_for('evaluation.edit_dimensions', cycle_id=cycle.id) }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-gear"></i> 配置考评维度
+                </a>
+                <form method="POST" action="{{ url_for('evaluation.start_cycle', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-play"></i> 启动考评
+                    </button>
+                </form>
+
+                {% elif cycle.status == 'collecting' %}
+                <p class="text-muted small">等待员工确认评价关系...</p>
+                <form method="POST" action="{{ url_for('evaluation.generate_tasks', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check"></i> 开始打分阶段
+                    </button>
+                </form>
+
+                {% elif cycle.status == 'scoring' or cycle.status == 'reviewing' %}
+                <a href="{{ url_for('evaluation.cycle_tasks', cycle_id=cycle.id) }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="bi bi-list-task"></i> 任务管理
+                </a>
+                <a href="{{ url_for('evaluation.incomplete_users', cycle_id=cycle.id) }}" class="btn btn-outline-warning w-100 mb-2">
+                    <i class="bi bi-exclamation-triangle"></i> 未完成人员
+                </a>
+                {% if stats.draft == 0 and stats.submitted == 0 %}
+                <form method="POST" action="{{ url_for('evaluation.start_calibration', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-info w-100">
+                        <i class="bi bi-sliders"></i> 开始校准
+                    </button>
+                </form>
+                {% endif %}
+
+                {% elif cycle.status == 'calibrating' %}
+                <a href="{{ url_for('evaluation.calibration_list') }}" class="btn btn-info w-100 mb-2">
+                    <i class="bi bi-sliders"></i> 查看校准进度
+                </a>
+                <form method="POST" action="{{ url_for('evaluation.complete_cycle', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check-circle"></i> 完成考评
+                    </button>
+                </form>
+
+                {% elif cycle.status == 'paused' %}
+                <div class="alert alert-warning py-2 mb-2">
+                    <i class="bi bi-pause-circle"></i> 考评已暂停
+                </div>
+                <form method="POST" action="{{ url_for('evaluation.resume_cycle', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-play"></i> 恢复考评
+                    </button>
+                </form>
+
+                {% elif cycle.status == 'completed' %}
+                <a href="{{ url_for('evaluation.publish_results', cycle_id=cycle.id) }}" class="btn btn-primary w-100 mb-2">
+                    <i class="bi bi-send"></i> 绩效结果下发
+                </a>
+                <a href="{{ url_for('evaluation.export_results', cycle_id=cycle.id) }}" class="btn btn-success w-100 mb-2">
+                    <i class="bi bi-download"></i> 导出结果
+                </a>
+                <a href="{{ url_for('evaluation.summary', cycle_id=cycle.id) }}" class="btn btn-outline-primary w-100">
+                    <i class="bi bi-bar-chart"></i> 查看汇总
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 管理操作 -->
+        <div class="card">
+            <div class="card-header">管理操作</div>
+            <div class="card-body">
+                <!-- 编辑/复制 -->
+                <div class="d-flex gap-2 mb-2">
+                    <a href="{{ url_for('evaluation.edit_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary btn-sm flex-fill">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    <form method="POST" action="{{ url_for('evaluation.copy_cycle', cycle_id=cycle.id) }}" class="flex-fill">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                            <i class="bi bi-copy"></i> 复制
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 暂停/恢复 -->
+                {% if cycle.status in ['scoring', 'reviewing', 'calibrating'] %}
+                <form method="POST" action="{{ url_for('evaluation.pause_cycle', cycle_id=cycle.id) }}" class="mb-2">
+                    <button type="submit" class="btn btn-outline-warning btn-sm w-100">
+                        <i class="bi bi-pause"></i> 暂停考评
+                    </button>
+                </form>
+                {% endif %}
+
+                <!-- 重新生成任务 -->
+                {% if cycle.status in ['scoring', 'reviewing'] %}
+                <form method="POST" action="{{ url_for('evaluation.regenerate_tasks', cycle_id=cycle.id) }}" class="mb-2">
+                    <button type="submit" class="btn btn-outline-info btn-sm w-100">
+                        <i class="bi bi-arrow-repeat"></i> 重新生成任务
+                    </button>
+                </form>
+                {% endif %}
+
+                <!-- 状态回退 -->
+                {% if cycle.status not in ['draft', 'paused'] %}
+                <div class="dropdown mb-2">
+                    <button class="btn btn-outline-danger btn-sm w-100 dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="bi bi-arrow-counterclockwise"></i> 状态回退
+                    </button>
+                    <ul class="dropdown-menu w-100">
+                        {% if cycle.status in ['completed', 'calibrating'] %}
+                        <li>
+                            <form method="POST" action="{{ url_for('evaluation.rollback_cycle', cycle_id=cycle.id) }}">
+                                <input type="hidden" name="target_status" value="scoring">
+                                <button type="submit" class="dropdown-item">
+                                    回退到打分阶段
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if cycle.status == 'completed' %}
+                        <li>
+                            <form method="POST" action="{{ url_for('evaluation.rollback_cycle', cycle_id=cycle.id) }}">
+                                <input type="hidden" name="target_status" value="calibrating">
+                                <button type="submit" class="dropdown-item">
+                                    回退到校准阶段
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% if cycle.status in ['scoring', 'reviewing'] and cycle.require_relation_review %}
+                        <li>
+                            <form method="POST" action="{{ url_for('evaluation.rollback_cycle', cycle_id=cycle.id) }}">
+                                <input type="hidden" name="target_status" value="collecting">
+                                <button type="submit" class="dropdown-item">
+                                    回退到收集阶段
+                                </button>
+                            </form>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- 删除 -->
+                {% if cycle.status == 'draft' %}
+                <form method="POST" action="{{ url_for('evaluation.delete_cycle', cycle_id=cycle.id) }}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                        <i class="bi bi-trash"></i> 删除周期
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 维度列表 -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-list-check"></i> 考评维度</span>
+                <div>
+                    {% if cycle.dimensions.count() > 0 %}
+                    <form method="POST" action="{{ url_for('evaluation.save_cycle_as_template', cycle_id=cycle.id) }}" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-success" onclick="return confirm('将当前维度配置保存为模板？')">
+                            <i class="bi bi-save"></i> 保存为模板
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if cycle.status == 'draft' %}
+                    <a href="{{ url_for('evaluation.edit_dimensions', cycle_id=cycle.id) }}" class="btn btn-sm btn-outline-primary ms-1">
+                        <i class="bi bi-pencil"></i> 编辑
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                {% if cycle.dimensions.count() > 0 %}
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>维度名称</th>
+                            <th>适用关系</th>
+                            <th>权重</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dim in cycle.dimensions.order_by('sort_order').all() %}
+                        <tr>
+                            <td>{{ dim.name }}</td>
+                            <td><span class="badge bg-secondary">{{ dim.get_relation_type_display() }}</span></td>
+                            <td>{{ dim.weight }}</td>
+                            <td class="text-muted small">{{ dim.description or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted text-center mb-0">暂未配置维度</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 部门进度 -->
+{% if dept_stats %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-building"></i> 部门进度
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>部门</th>
+                            <th>总任务</th>
+                            <th>已完成</th>
+                            <th>进度</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dept, total, completed in dept_stats %}
+                        <tr>
+                            <td>{{ dept or '未分配' }}</td>
+                            <td>{{ total }}</td>
+                            <td>{{ completed or 0 }}</td>
+                            <td>
+                                {% set pct = ((completed or 0) / total * 100) | int if total > 0 else 0 %}
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" style="width: {{ pct }}%">{{ pct }}%</div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

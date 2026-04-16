@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}编辑考评周期 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.cycles') }}">考评周期</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item active">编辑</li>
+            </ol>
+        </nav>
+
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-pencil"></i> 编辑考评周期</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">周期名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="name" required
+                               value="{{ cycle.name }}">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">开始日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="start_date" required
+                                   value="{{ cycle.start_date.strftime('%Y-%m-%d') }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">结束日期 <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="end_date" required
+                                   value="{{ cycle.end_date.strftime('%Y-%m-%d') }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" name="require_relation_review" id="requireReview"
+                                   {{ 'checked' if cycle.require_relation_review else '' }}>
+                            <label class="form-check-label" for="requireReview">
+                                启动时重新确认评价关系
+                            </label>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <h6 class="mb-3">权重配置</h6>
+
+                    <div class="card mb-3">
+                        <div class="card-header">普通员工（无下属评价）</div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="form-label">功底测</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_skill_test"
+                                               value="{{ (cycle.weight_skill_test * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">上级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_superior"
+                                               value="{{ (cycle.weight_superior * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">同级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_peer"
+                                               value="{{ (cycle.weight_peer * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">管理者（有下属评价）</div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label class="form-label">功底测</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_skill_test"
+                                               value="{{ (cycle.weight_mgr_skill_test * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">上级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_superior"
+                                               value="{{ (cycle.weight_mgr_superior * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">同级/同级主管</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_peer"
+                                               value="{{ (cycle.weight_mgr_peer * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">下级评分</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="weight_mgr_subordinate"
+                                               value="{{ (cycle.weight_mgr_subordinate * 100)|int }}" step="1" min="0" max="100">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> 保存修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

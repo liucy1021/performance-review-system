@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}待审核用户 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-person-check"></i> 待审核用户 ({{ users|length }})</h4>
+        <hr>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if users %}
+        <table class="table table-hover">
+            <thead class="table-light">
+                <tr>
+                    <th>姓名</th>
+                    <th>LDAP账号</th>
+                    <th>二级部门</th>
+                    <th>三级部门</th>
+                    <th>注册时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><strong>{{ user.name }}</strong></td>
+                    <td><code>{{ user.ldap_account }}</code></td>
+                    <td>{{ user.dept_level2 or '-' }}</td>
+                    <td>{{ user.dept_level3 or '-' }}</td>
+                    <td><small>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('hr.approve_user', user_id=user.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-success"
+                                    onclick="return confirm('确定通过 {{ user.name }} 的注册申请？')">
+                                <i class="bi bi-check"></i> 通过
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('hr.reject_user', user_id=user.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger"
+                                    onclick="return confirm('确定拒绝 {{ user.name }} 的注册申请？')">
+                                <i class="bi bi-x"></i> 拒绝
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-2">暂无待审核的用户</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

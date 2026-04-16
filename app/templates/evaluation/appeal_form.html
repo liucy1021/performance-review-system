@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}提交申诉 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 offset-md-2">
+        <h4><i class="bi bi-envelope-paper"></i> 提交绩效结果申诉</h4>
+        <p class="text-muted">如对绩效考评结果有异议，可在此提交申诉，HR将线下跟进处理</p>
+        <hr>
+
+        {% if available_results %}
+        <form method="POST" action="{{ url_for('evaluation.submit_appeal') }}">
+            <div class="mb-3">
+                <label for="cycle_id" class="form-label">选择考评周期 <span class="text-danger">*</span></label>
+                <select name="cycle_id" id="cycle_id" class="form-select" required>
+                    <option value="">-- 请选择 --</option>
+                    {% for result, cycle in available_results %}
+                    <option value="{{ cycle.id }}">
+                        {{ cycle.name }} - 绩效等级: {{ result.final_grade or '未评定' }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="content" class="form-label">申诉内容 <span class="text-danger">*</span></label>
+                <textarea name="content" id="content" class="form-control" rows="6" required
+                          placeholder="请描述您的异议内容（不涉及具体分数）..."></textarea>
+                <div class="form-text">请客观描述您的异议，HR将在3个工作日内回复处理结果。</div>
+            </div>
+
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle"></i>
+                <strong>注意：</strong>申诉仅作为沟通入口，不会直接修改系统内的分数。HR线下处理后如需修改分数，将通过正规审核流程进行。
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('evaluation.my_result') }}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-send"></i> 提交申诉
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-file-earmark-x" style="font-size: 3rem; color: #ccc;"></i>
+            <p class="text-muted mt-3">暂无可申诉的绩效结果</p>
+            <p class="small text-muted">只有已下发的绩效结果才可以提交申诉</p>
+            <a href="{{ url_for('evaluation.my_result') }}" class="btn btn-outline-primary mt-3">查看我的绩效结果</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

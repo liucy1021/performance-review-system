@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}考评结果汇总 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="bi bi-bar-chart"></i> 考评结果汇总</h4>
+            {% if current_cycle_id %}
+            <a href="{{ url_for('evaluation.export_results', cycle_id=current_cycle_id) }}" class="btn btn-success">
+                <i class="bi bi-download"></i> 导出Excel
+            </a>
+            {% endif %}
+        </div>
+        <hr>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">选择考评周期</div>
+            <div class="card-body">
+                <form method="GET">
+                    <select name="cycle_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- 请选择 --</option>
+                        {% for c in cycles %}
+                        <option value="{{ c.id }}" {% if c.id == current_cycle_id %}selected{% endif %}>
+                            {{ c.name }} ({{ c.get_status_display() }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if summary_data %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-people"></i> 按被评人汇总 ({{ summary_data|length }} 人)
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>姓名</th>
+                                <th>LDAP</th>
+                                <th>二级部门</th>
+                                <th>三级部门</th>
+                                <th>评分人数</th>
+                                <th>原始平均分</th>
+                                <th>校准后平均分</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user, task_count, avg_score, final_avg in summary_data %}
+                            <tr>
+                                <td><strong>{{ user.name }}</strong></td>
+                                <td>{{ user.ldap_account }}</td>
+                                <td>{{ user.dept_level2 or '-' }}</td>
+                                <td>{{ user.dept_level3 or '-' }}</td>
+                                <td>{{ task_count }}</td>
+                                <td>
+                                    {% if avg_score %}
+                                    <span class="badge bg-secondary">{{ "%.2f"|format(avg_score) }}</span>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if final_avg %}
+                                    <span class="badge bg-primary fs-6">{{ "%.2f"|format(final_avg) }}</span>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('evaluation.user_detail', user_id=user.id, cycle_id=current_cycle_id) }}"
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> 详情
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% elif current_cycle_id %}
+<div class="text-center py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">该考评周期暂无数据</p>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-hand-index" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">请先选择考评周期</p>
+</div>
+{% endif %}
+{% endblock %}

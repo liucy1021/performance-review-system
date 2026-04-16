@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}校准会议 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-sliders"></i> 校准会议</h4>
+        <p class="text-muted">按部门进行考评分数校准</p>
+        <hr>
+    </div>
+</div>
+
+{% if sessions %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>考评周期</th>
+                <th>部门</th>
+                <th>校准负责人</th>
+                <th>状态</th>
+                <th>开始时间</th>
+                <th>确认时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sessions %}
+            <tr>
+                <td>{{ s.cycle.name }}</td>
+                <td><strong>{{ s.dept_name }}</strong></td>
+                <td>
+                    {% if current_user.role in ['hr', 'admin'] and s.status != 'confirmed' %}
+                    {# HR可以指定校准负责人 #}
+                    <form method="POST" action="{{ url_for('evaluation.assign_calibrator', session_id=s.id) }}" class="d-flex align-items-center">
+                        <select name="calibrator_id" class="form-select form-select-sm" style="width: 150px;" onchange="this.form.submit()">
+                            <option value="">-- 请指定 --</option>
+                            {% for user in all_users %}
+                            <option value="{{ user.id }}" {{ 'selected' if s.calibrator_id == user.id else '' }}>
+                                {{ user.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    {% else %}
+                    {# 非HR或已确认的显示只读 #}
+                    {% if s.calibrator %}
+                    <span class="badge bg-info">{{ s.calibrator.name }}</span>
+                    {% else %}
+                    <span class="text-muted">未指定</span>
+                    {% endif %}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if s.status == 'pending' %}
+                    <span class="badge bg-secondary">{{ s.get_status_display() }}</span>
+                    {% elif s.status == 'in_progress' %}
+                    <span class="badge bg-primary">{{ s.get_status_display() }}</span>
+                    {% elif s.status == 'submitted' %}
+                    <span class="badge bg-warning">{{ s.get_status_display() }}</span>
+                    {% elif s.status == 'confirmed' %}
+                    <span class="badge bg-success">{{ s.get_status_display() }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ s.started_at.strftime('%Y-%m-%d %H:%M') if s.started_at else '-' }}</td>
+                <td>{{ s.confirmed_at.strftime('%Y-%m-%d %H:%M') if s.confirmed_at else '-' }}</td>
+                <td>
+                    {% if current_user.role in ['hr', 'admin'] or s.calibrator_id == current_user.id %}
+                    <a href="{{ url_for('evaluation.calibration_session', session_id=s.id) }}" class="btn btn-sm btn-outline-primary">
+                        {% if s.status == 'confirmed' %}
+                        <i class="bi bi-eye"></i> 查看
+                        {% else %}
+                        <i class="bi bi-gear"></i> 校准
+                        {% endif %}
+                    </a>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if current_user.role in ['hr', 'admin'] %}
+<div class="alert alert-info mt-3">
+    <i class="bi bi-info-circle"></i>
+    <strong>提示：</strong>请在"校准负责人"列中选择负责人，被指定的人员将可以进行该部门的分数校准。
+</div>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-calendar-x" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">
+        {% if current_user.role in ['hr', 'admin'] %}
+        暂无校准会议
+        {% else %}
+        您暂未被指定为任何部门的校准负责人
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+{% endblock %}

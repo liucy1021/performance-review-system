@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}我的申诉 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4><i class="bi bi-inbox"></i> 我的申诉记录</h4>
+            <a href="{{ url_for('evaluation.submit_appeal') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg"></i> 新建申诉
+            </a>
+        </div>
+        <hr>
+    </div>
+</div>
+
+{% if appeals %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>考评周期</th>
+                <th>申诉内容</th>
+                <th>状态</th>
+                <th>提交时间</th>
+                <th>处理时间</th>
+                <th>HR备注</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appeal in appeals %}
+            <tr>
+                <td><strong>{{ appeal.cycle.name }}</strong></td>
+                <td>
+                    <span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ appeal.content }}">
+                        {{ appeal.content }}
+                    </span>
+                </td>
+                <td>
+                    {% if appeal.status == 'pending' %}
+                    <span class="badge bg-secondary">{{ appeal.get_status_display() }}</span>
+                    {% elif appeal.status == 'processing' %}
+                    <span class="badge bg-primary">{{ appeal.get_status_display() }}</span>
+                    {% elif appeal.status == 'resolved' %}
+                    <span class="badge bg-success">{{ appeal.get_status_display() }}</span>
+                    {% else %}
+                    <span class="badge bg-danger">{{ appeal.get_status_display() }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ appeal.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ appeal.handled_at.strftime('%Y-%m-%d %H:%M') if appeal.handled_at else '-' }}</td>
+                <td>
+                    {% if appeal.hr_note %}
+                    <span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ appeal.hr_note }}">
+                        {{ appeal.hr_note }}
+                    </span>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无申诉记录</p>
+    <a href="{{ url_for('evaluation.submit_appeal') }}" class="btn btn-outline-primary mt-3">提交新申诉</a>
+</div>
+{% endif %}
+{% endblock %}

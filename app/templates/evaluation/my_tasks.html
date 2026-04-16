@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}我的考评任务 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-clipboard-check"></i> 我的考评任务</h4>
+        <p class="text-muted">请对以下人员进行考评打分</p>
+        <hr>
+    </div>
+</div>
+
+{% if tasks %}
+<div class="row">
+    {% for task in tasks %}
+    <div class="col-md-6 col-lg-4 mb-3">
+        <div class="card h-100 {% if task.status == 'draft' %}border-warning{% else %}border-success{% endif %}">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>{{ task.evaluatee.name }}</strong>
+                {% if task.status == 'draft' %}
+                <span class="badge bg-warning text-dark">待打分</span>
+                {% else %}
+                <span class="badge bg-success">已提交</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><small class="text-muted">LDAP: {{ task.evaluatee.ldap_account }}</small></p>
+                <p class="mb-1"><small class="text-muted">部门: {{ task.evaluatee.dept_level2 or '-' }}</small></p>
+                <p class="mb-2">
+                    <span class="badge bg-info">{{ task.get_relation_type_display() }}</span>
+                </p>
+                <p class="mb-0 small text-muted">
+                    考评周期: {{ task.cycle.name }}
+                </p>
+            </div>
+            <div class="card-footer">
+                {% if task.status == 'draft' %}
+                <a href="{{ url_for('evaluation.score_task', task_id=task.id) }}" class="btn btn-primary btn-sm w-100">
+                    <i class="bi bi-pencil"></i> 去打分
+                </a>
+                {% else %}
+                <a href="{{ url_for('evaluation.score_task', task_id=task.id) }}" class="btn btn-outline-secondary btn-sm w-100">
+                    <i class="bi bi-eye"></i> 查看/修改
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-check-circle" style="font-size: 3rem; color: #28a745;"></i>
+    <p class="text-muted mt-3">暂无待处理的考评任务</p>
+</div>
+{% endif %}
+{% endblock %}

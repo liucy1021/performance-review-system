@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}审核考评打分 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-check2-square"></i> 审核考评打分</h4>
+        <p class="text-muted">审核员工提交的考评打分</p>
+        <hr>
+    </div>
+</div>
+
+{% if tasks %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>评分人</th>
+                <th>被评人</th>
+                <th>关系类型</th>
+                <th>部门</th>
+                <th>提交时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for task in tasks %}
+            <tr>
+                <td>
+                    <strong>{{ task.evaluator.name }}</strong>
+                    <br><small class="text-muted">{{ task.evaluator.ldap_account }}</small>
+                </td>
+                <td>
+                    <strong>{{ task.evaluatee.name }}</strong>
+                    <br><small class="text-muted">{{ task.evaluatee.ldap_account }}</small>
+                </td>
+                <td><span class="badge bg-info">{{ task.get_relation_type_display() }}</span></td>
+                <td>{{ task.evaluatee.dept_level2 or '-' }}</td>
+                <td>{{ task.submitted_at.strftime('%Y-%m-%d %H:%M') if task.submitted_at else '-' }}</td>
+                <td>
+                    <a href="{{ url_for('evaluation.review_task', task_id=task.id) }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-eye"></i> 审核
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-check-circle" style="font-size: 3rem; color: #28a745;"></i>
+    <p class="text-muted mt-3">暂无待审核的考评打分</p>
+</div>
+{% endif %}
+{% endblock %}

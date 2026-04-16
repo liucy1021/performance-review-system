@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}功底测成绩管理 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.cycles') }}">考评周期</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('evaluation.view_cycle', cycle_id=cycle.id) }}">{{ cycle.name }}</a></li>
+                <li class="breadcrumb-item active">功底测成绩</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h4><i class="bi bi-journal-check"></i> 功底测成绩管理</h4>
+        <p class="text-muted">{{ cycle.name }} - 已导入 {{ scores|length }} 人</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('evaluation.import_skill_test', cycle_id=cycle.id) }}" class="btn btn-primary">
+            <i class="bi bi-upload"></i> 导入成绩
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-list-ol"></i> 成绩列表
+            </div>
+            <div class="card-body">
+                {% if scores %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>姓名</th>
+                                <th>LDAP</th>
+                                <th>部门</th>
+                                <th>功底测成绩</th>
+                                <th>导入时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in scores %}
+                            <tr>
+                                <td><strong>{{ s.user.name }}</strong></td>
+                                <td>{{ s.user.ldap_account }}</td>
+                                <td>{{ s.user.dept_level2 or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-primary fs-6">{{ s.score }}</span>
+                                </td>
+                                <td>{{ s.imported_at.strftime('%Y-%m-%d %H:%M') if s.imported_at else '-' }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('evaluation.edit_skill_test', cycle_id=cycle.id, user_id=s.user_id) }}"
+                                          class="d-inline-flex">
+                                        <input type="number" name="score" class="form-control form-control-sm" style="width: 80px;"
+                                               value="{{ s.score }}" step="0.01">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary ms-1">
+                                            <i class="bi bi-check"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-4">暂无数据，请导入功底测成绩</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 未导入成绩的员工 -->
+{% set missing_users = [] %}
+{% for u in evaluatees %}
+    {% if u.id not in imported_user_ids %}
+        {% set _ = missing_users.append(u) %}
+    {% endif %}
+{% endfor %}
+
+{% if missing_users %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning">
+                <i class="bi bi-exclamation-triangle"></i> 以下员工尚未导入功底测成绩 ({{ missing_users|length }} 人)
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>LDAP</th>
+                                <th>部门</th>
+                                <th>手动录入</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in missing_users %}
+                            <tr>
+                                <td>{{ u.name }}</td>
+                                <td>{{ u.ldap_account }}</td>
+                                <td>{{ u.dept_level2 or '-' }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('evaluation.edit_skill_test', cycle_id=cycle.id, user_id=u.id) }}"
+                                          class="d-inline-flex">
+                                        <input type="number" name="score" class="form-control form-control-sm" style="width: 80px;"
+                                               placeholder="成绩" step="0.01">
+                                        <button type="submit" class="btn btn-sm btn-outline-success ms-1">
+                                            <i class="bi bi-plus"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}管理工作台 - 360环评信息收集系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-speedometer2"></i> 管理工作台</h4>
+        <hr>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-primary">{{ stats.total_users }}</h4>
+                <small class="text-muted">员工总数</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-secondary">{{ stats.draft }}</h4>
+                <small class="text-muted">待修改</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-warning">{{ stats.pending_manager }}</h4>
+                <small class="text-muted">待上级审核</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-info">{{ stats.pending_hr }}</h4>
+                <small class="text-muted">待HR审核</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-success">{{ stats.approved }}</h4>
+                <small class="text-muted">已完成</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body py-2">
+                <h4 class="mb-0 text-danger">{{ stats.rejected }}</h4>
+                <small class="text-muted">已驳回</small>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <a href="{{ url_for('hr.pending_users') }}" class="text-decoration-none">
+            <div class="card text-center {% if stats.pending_users > 0 %}border-danger{% endif %}">
+                <div class="card-body py-2">
+                    <h4 class="mb-0 {% if stats.pending_users > 0 %}text-danger{% else %}text-muted{% endif %}">{{ stats.pending_users }}</h4>
+                    <small class="text-muted">待审核用户</small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <i class="bi bi-hourglass-split"></i> 待HR审核 ({{ pending|length }})
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if pending %}
+                <div class="list-group list-group-flush">
+                    {% for sub in pending %}
+                    <a href="{{ url_for('hr.review', submission_id=sub.id) }}"
+                       class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ sub.user.name }}</strong>
+                                <small class="text-muted">/ {{ sub.user.ldap_account }}</small>
+                                <br>
+                                <small class="text-muted">{{ sub.user.dept_level2 }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">需打分同级:{{ sub.get_peer_reviewers()|length }}</span>
+                                <span class="badge bg-warning text-dark">需打分上级:{{ sub.get_superior_reviewers()|length }}</span>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0 py-3">暂无待审核</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-check-circle"></i> 已完成 ({{ approved|length }})
+                <div class="float-end">
+                    <a href="{{ url_for('hr.export', status='approved') }}" class="btn btn-sm btn-light">
+                        <i class="bi bi-download"></i> 导出已完成
+                    </a>
+                </div>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if approved %}
+                <div class="list-group list-group-flush">
+                    {% for sub in approved[:20] %}
+                    <a href="{{ url_for('hr.view', submission_id=sub.id) }}"
+                       class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ sub.user.name }}</strong>
+                                <small class="text-muted">/ {{ sub.user.ldap_account }}</small>
+                            </div>
+                            <small class="text-muted">
+                                {{ sub.hr_reviewed_at.strftime('%m-%d %H:%M') if sub.hr_reviewed_at else '' }}
+                            </small>
+                        </div>
+                    </a>
+                    {% endfor %}
+                    {% if approved|length > 20 %}
+                    <div class="text-center py-2">
+                        <a href="{{ url_for('hr.all_submissions', status='approved') }}">查看全部 {{ approved|length }} 条</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0 py-3">暂无</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> 快捷操作
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('hr.all_submissions') }}" class="btn btn-outline-primary me-2">
+                    <i class="bi bi-list-ul"></i> 查看全部提交
+                </a>
+                <a href="{{ url_for('hr.all_users') }}" class="btn btn-outline-secondary me-2">
+                    <i class="bi bi-people"></i> 查看全部员工
+                </a>
+                <a href="{{ url_for('hr.pending_users') }}" class="btn btn-outline-warning me-2">
+                    <i class="bi bi-person-check"></i> 审核新用户
+                </a>
+                <a href="{{ url_for('hr.export') }}" class="btn btn-outline-success">
+                    <i class="bi bi-file-earmark-excel"></i> 导出全部数据
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

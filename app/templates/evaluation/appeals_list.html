@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}申诉管理 - 360环评系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h4><i class="bi bi-envelope-exclamation"></i> 申诉管理</h4>
+        <p class="text-muted">查看和处理员工的绩效结果申诉</p>
+        <hr>
+    </div>
+</div>
+
+{# 筛选 #}
+<div class="row mb-3">
+    <div class="col-md-4">
+        <form method="GET" class="d-flex">
+            <select name="status" class="form-select form-select-sm me-2" onchange="this.form.submit()">
+                <option value="">全部状态</option>
+                <option value="pending" {{ 'selected' if status_filter == 'pending' else '' }}>待处理</option>
+                <option value="processing" {{ 'selected' if status_filter == 'processing' else '' }}>处理中</option>
+                <option value="resolved" {{ 'selected' if status_filter == 'resolved' else '' }}>已解决</option>
+                <option value="rejected" {{ 'selected' if status_filter == 'rejected' else '' }}>不予受理</option>
+            </select>
+        </form>
+    </div>
+</div>
+
+{% if appeals %}
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>员工</th>
+                <th>部门</th>
+                <th>考评周期</th>
+                <th>申诉内容</th>
+                <th>状态</th>
+                <th>提交时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appeal in appeals %}
+            <tr>
+                <td><strong>{{ appeal.user.name }}</strong></td>
+                <td>{{ appeal.user.dept_level2 }}</td>
+                <td>{{ appeal.cycle.name }}</td>
+                <td>
+                    <span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ appeal.content }}">
+                        {{ appeal.content[:50] }}{% if appeal.content|length > 50 %}...{% endif %}
+                    </span>
+                </td>
+                <td>
+                    {% if appeal.status == 'pending' %}
+                    <span class="badge bg-secondary">{{ appeal.get_status_display() }}</span>
+                    {% elif appeal.status == 'processing' %}
+                    <span class="badge bg-primary">{{ appeal.get_status_display() }}</span>
+                    {% elif appeal.status == 'resolved' %}
+                    <span class="badge bg-success">{{ appeal.get_status_display() }}</span>
+                    {% else %}
+                    <span class="badge bg-danger">{{ appeal.get_status_display() }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ appeal.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>
+                    <a href="{{ url_for('evaluation.handle_appeal', appeal_id=appeal.id) }}" class="btn btn-sm btn-outline-primary">
+                        {% if appeal.status in ['pending', 'processing'] %}
+                        <i class="bi bi-pencil"></i> 处理
+                        {% else %}
+                        <i class="bi bi-eye"></i> 查看
+                        {% endif %}
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+<div class="text-center py-5">
+    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+    <p class="text-muted mt-3">暂无申诉记录</p>
+</div>
+{% endif %}
+{% endblock %}
